@@ -51,7 +51,7 @@
     terminal: {
       title: 'טרמינל מתוזמן במחשב שלכם',
       desc: 'הסקיל הוא ה"מה", התזמון הוא ה"מתי". משימה מתוזמנת מריצה את Claude בטרמינל, או שרת קבוע מחזיק את העובד מחובר לווצאפ.',
-      pros: [['y', 'רואה את כל התיקיות, הזיכרון, החיבורים והסקילים המקומיים'], ['y', 'רץ על המנוי, בלי עלות לכל קריאה'], ['y', 'עולה מחדש לבד אם נפל'], ['n', 'עובד רק כשהמחשב דלוק (פתרון בשקף 14)']],
+      pros: [['y', 'רואה את כל התיקיות, הזיכרון, החיבורים והסקילים המקומיים'], ['y', 'רץ על המנוי, בלי עלות לכל קריאה'], ['y', 'עולה מחדש לבד אם נפל'], ['n', 'עובד רק כשהמחשב דלוק (פתרון בשקף 15)']],
       art: `<svg viewBox="0 0 300 220"><rect x="70" y="40" width="160" height="110" rx="12" fill="#02060a" stroke="#25D366" stroke-width="2"/><text x="90" y="75" fill="#25D366" font-size="16" font-family="JetBrains Mono">&gt; claude -p</text><rect x="90" y="88" width="90" height="8" rx="4" fill="rgba(255,255,255,.2)"/><rect x="90" y="104" width="120" height="8" rx="4" fill="rgba(255,255,255,.2)"/><rect x="90" y="120" width="10" height="14" fill="#25D366" class="pulse"/><rect x="120" y="150" width="60" height="10" fill="rgba(255,255,255,.15)"/><g class="orbit"><circle cx="150" cy="8" r="7" fill="#34d6c4"/></g><text x="150" y="200" fill="rgba(255,255,255,.5)" font-size="13" text-anchor="middle" font-family="Heebo">רץ כל עוד המחשב דלוק</text></svg>`,
     },
     cloud: {
@@ -133,21 +133,44 @@
   const body = $('#grpBody');
   const esc = t => t.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
   function add(html, cls) { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; body.appendChild(d); while (body.children.length > 9) body.firstChild.remove(); return d; }
-  const G = {
-    name: { me: 'נועה, מה הוצאנו היום?', status: ['act', 'נועה: שמה בתחילת ההודעה ← מגיבה'], bot: 'עד עכשיו 860 ש"ח, 21 לידים. אנחנו 12% מתחת ליעד העלות.' },
-    tag: { me: '<span style="color:#7cf0a8">@נועה</span> תבדקי את קמפיין 2', status: ['act', 'נועה: תויגה ← מגיבה'], bot: 'בדקתי. קמפיין 2 יציב, התדירות עלתה ל-3.1. כדאי לרענן קהל השבוע.' },
-    reply: { quote: 'נועה: מודעה 3 נשחקה. להחליף?', me: 'כן, תכיני שתי גרסאות', status: ['act', 'נועה: תגובה להודעה שלה ← מגיבה'], bot: 'מעולה, מכינה שתי גרסאות ושולחת לכאן עד הצהריים.' },
-    none: { me: 'מישהו ראה את המייל מהלקוח?', status: ['hear', 'נועה ורון: שומעים, שומרים כהקשר, לא מגיבים'] },
+  // שני מצבים: mention (ברירת מחדל) ו-free. לכל תרחיש: מה קורה בכל מצב
+  const GM_DESC = {
+    mention: ['<b>קוראים בשם</b> בתחילת ההודעה: "נועה, ..."', '<b>מתייגים</b> אותו: @נועה', '<b>מגיבים</b> להודעה שהוא כתב', 'כל השאר: שומע ושומר כהקשר, לא מגיב'],
+    free: ['כל מה שב-mention, ובנוסף:', '<b>השם באמצע ההודעה</b>: שוקל אם זה אליו', '<b>המשך שיחה</b> תוך 3 דקות מההודעה שלו, גם בלי שם וגם בהקלטה', '<b>לא אליו?</b> שותק. הוראות עדיין רק מכם'],
   };
+  const NOA_ACT = { status: ['act', ''], who: 'נועה', ack: true };
+  const G = {
+    name: { me: 'נועה, מה הוצאנו היום?', both: { ...NOA_ACT, status: ['act', 'נועה: שמה בתחילת ההודעה ← 👍 ומגיבה'], bot: 'עד עכשיו 860 ש"ח, 21 לידים. אנחנו 12% מתחת ליעד העלות.' } },
+    tag: { me: '<span style="color:#7cf0a8">@נועה</span> תבדקי את קמפיין 2', both: { ...NOA_ACT, status: ['act', 'נועה: תויגה ← 👍 ומגיבה'], bot: 'בדקתי. קמפיין 2 יציב, התדירות עלתה ל-3.1. כדאי לרענן קהל השבוע.' } },
+    reply: { quote: 'נועה: מודעה 3 נשחקה. להחליף?', me: 'כן, תכיני שתי גרסאות', both: { ...NOA_ACT, status: ['act', 'נועה: תגובה להודעה שלה ← 👍 ומגיבה'], bot: 'מעולה, מכינה שתי גרסאות ושולחת לכאן עד הצהריים.' } },
+    follow: { me: 'תוסיפי גם את אתמול',
+      mention: { status: ['hear', 'נועה: אין שם, אין תיוג ← שומעת, לא מגיבה'] },
+      free: { status: ['act', 'נועה: המשך לשיחה איתה מלפני דקה ← מגיבה'], who: 'נועה', bot: 'הוספתי. אתמול: 640 ש"ח, 17 לידים, עלות לליד 37.6 ש"ח.' } },
+    mid: { me: 'רון, תעביר לנועה את הסטוריז',
+      mention: { status: ['act', 'רון: שמו בתחילת ההודעה ← 👍 ומגיב. נועה: שומעת'], who: 'רון', ack: true, bot: 'העברתי לתיקייה של נועה, 4 סטוריז.' },
+      free: { status: ['act', 'נועה: השמה באמצע, אבל זה לרון ← שותקת. רון: 👍 ומגיב'], who: 'רון', ack: true, bot: 'העברתי לתיקייה של נועה, 4 סטוריז.' } },
+    none: { me: 'מישהו ראה את המייל מהלקוח?',
+      mention: { status: ['hear', 'נועה ורון: שומעים, שומרים כהקשר, לא מגיבים'] },
+      free: { status: ['hear', 'נועה ורון: שוקלים, זה לא אליהם ← שותקים'] } },
+  };
+  let gMode = 'mention';
+  function showGM(m) {
+    gMode = m;
+    $$('.gmt').forEach(b => b.classList.toggle('on', b.dataset.gm === m));
+    $('#gmDesc').innerHTML = GM_DESC[m].map(x => `<li>${x}</li>`).join('');
+  }
+  $$('.gmt').forEach(b => b.onclick = () => showGM(b.dataset.gm));
+  showGM('mention');
   let gBusy = false;
   function playG(k) {
     if (gBusy) return; gBusy = true;
     $$('[data-g]').forEach(x => x.classList.toggle('on', x.dataset.g === k));
-    const g = G[k];
-    add(`<small>אתם</small>${g.quote ? `<div class="quote">${esc(g.quote)}</div>` : ''}${g.me}`, 'gm me');
-    setTimeout(() => add(g.status[1], `gm-status ${g.status[0]}`), 600);
-    if (g.bot) setTimeout(() => add(`<small>נועה</small>${esc(g.bot)}`, 'gm bot'), 1500);
-    setTimeout(() => gBusy = false, g.bot ? 1700 : 900);
+    const g = G[k], r = g.both || g[gMode];
+    const mine = add(`<small>אתם</small>${g.quote ? `<div class="quote">${esc(g.quote)}</div>` : ''}${g.me}`, 'gm me');
+    if (r.ack) setTimeout(() => { const s = document.createElement('span'); s.className = 'react'; s.textContent = '👍'; mine.appendChild(s); }, 450);
+    setTimeout(() => add(r.status[1], `gm-status ${r.status[0]}`), 600);
+    if (r.bot) setTimeout(() => add(`<small>${r.who}</small>${esc(r.bot)}`, `gm bot${r.who === 'רון' ? ' ron' : ''}`), 1500);
+    setTimeout(() => gBusy = false, r.bot ? 1700 : 900);
   }
   $$('[data-g]').forEach(b => b.onclick = () => playG(b.dataset.g));
   onEnter[idx('טריגר בקבוצה')] = () => {
@@ -215,6 +238,9 @@ powershell -File run.ps1`,
   "ownerName": "דני",
   "owner": ["972500000000"],        // רק המספרים האלה מפעילים עובדים
   "group": "",                      // מזהה קבוצת הצוות (אופציונלי)
+  "mode": "trusted",                // ברירת מחדל. "approve" = "מאשר" לפני כל שינוי
+  "groupMode": "mention",           // או "free": מקשיב לשיחה ומגיב לפי ההקשר
+  "ackReaction": "👍",               // אישור קבלה. "" = כבוי
   "workspaceDir": "C:/העסק שלי/שיווק", // מה העובדים רואים. מחוץ לזה = חסום
   "workers": {
     "noa": {
@@ -249,14 +275,16 @@ powershell -File run.ps1`,
 const fromOwner = senderIds(m).some(id => OWNER.has(id))
 if (!fromOwner) return
 
-// בקבוצה: מגיב רק כשפונים אליו
-const first = worker.name.split(' ')[0]            // "נועה"
-const nameAtStart = new RegExp('^\\\\s*@?' + first + '([\\\\s,:]|$)')
-const mentioned = ctx.mentionedJid?.some(j => myIds.has(bare(j)))
-const replied   = myIds.has(bare(ctx.participant))
-
+// mention: מגיב רק כשפונים אליו
 const direct = !isGroup || mentioned || replied || nameAtStart.test(text)
-if (!direct) return logGroup(text)   // שומע, שומר כהקשר, לא עונה`,
+
+// free: גם השם באמצע ההודעה, או המשך שיחה תוך 3 דקות מההודעה שלו
+const inWindow = Date.now() - lastMine < 180e3
+const maybe = groupMode === 'free' && !direct && (nameAnywhere.test(text) || inWindow)
+if (!direct && !maybe) return logGroup(text)   // שומע, שומר כהקשר, לא עונה
+
+if (direct) react(m, '👍')                      // אישור קבלה
+brain.ask(maybe ? 'ייתכן שלא אליך. לא אליך? לענות [SKIP]\\n' + text : text)`,
     prompt: `תבנה לי עובד AI חדש בווצאפ לפי הערכה ai-whatsapp-workers.
 
 שם: נועה. תפקיד: מנהלת קמפיינים.
@@ -267,8 +295,9 @@ if (!direct) return logGroup(text)   // שומע, שומר כהקשר, לא עו
 1. תיצור לה תיקייה עם ROLE.md ו-memory.md מהתבנית.
 2. תוסיף אותה ל-workers.json. עונה רק למספר שלי.
 3. תגביל אותה לתיקייה "שיווק".
-4. תפתח לי קוד QR לסריקה.
-5. כשהיא מחוברת, שהיא תשלח לי הודעה שהיא מוכנה.`,
+4. בקבוצה: מצב mention (עונה רק כשפונים אליה).
+5. תפתח לי קוד QR לסריקה.
+6. כשהיא מחוברת, שהיא תשלח לי הודעה שהיא מוכנה.`,
   };
   const hl = s => esc(s)
     .replace(/(^|\s)(\/\/[^\n]*|#[^\n{]*$)/gm, '$1<span class="c">$2</span>')

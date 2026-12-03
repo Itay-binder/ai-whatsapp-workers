@@ -171,6 +171,10 @@ i[class^="ic-"] { width: 18px; height: 15px; flex: none; display: inline-block; 
 .toggle { display: inline-flex; gap: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 5px; margin-top: 10px; }
 .tg { padding: 8px 18px; border-radius: 8px; color: var(--muted); font-weight: 600; transition: all .25s; }
 .tg.on { background: var(--wa); color: #04150c; }
+.gmt { padding: 8px 16px; border-radius: 8px; color: var(--muted); font-weight: 600; transition: all .25s; font-family: 'Space Grotesk', 'Heebo', sans-serif; }
+.gmt small { font-family: 'Heebo', sans-serif; font-weight: 500; font-size: .75rem; opacity: .8; margin-right: 4px; }
+.gmt.on { background: var(--wa); color: #04150c; }
+#gmToggle { margin: 0 0 14px; }
 
 /* ── terminal ── */
 .term { background: #02060a; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; box-shadow: 0 30px 90px rgba(0,0,0,.5); }
@@ -273,7 +277,8 @@ i[class^="ic-"] { width: 18px; height: 15px; flex: none; display: inline-block; 
 .grp-body { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; min-height: 330px; max-height: 360px; overflow: hidden; justify-content: flex-end; }
 .gm { max-width: 88%; padding: 8px 12px; border-radius: 12px; font-size: .92rem; animation: pop .35s forwards; opacity: 0; transform: translateY(8px); }
 .gm small { display: block; font-size: .74rem; font-weight: 700; margin-bottom: 2px; }
-.gm.me { align-self: flex-end; background: #075e43; }
+.gm.me { align-self: flex-end; background: #075e43; position: relative; }
+.gm .react { position: absolute; bottom: -12px; left: 8px; background: #1d2b27; border: 1px solid var(--line); border-radius: 99px; padding: 1px 6px; font-size: .8rem; animation: pop .3s forwards; opacity: 0; }
 .gm.bot { align-self: flex-start; background: #1d2b27; }
 .gm.bot small { color: var(--wa-2); }
 .gm.ron small { color: #93c5fd; }

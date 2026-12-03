@@ -17,7 +17,7 @@
 <div class="deck" id="deck">
 
   <nav class="rail" id="rail" aria-label="ניווט שקפים"></nav>
-  <div class="pager" id="pager"><b>01</b> / 18</div>
+  <div class="pager" id="pager"><b>01</b> / 19</div>
   <div class="hint" id="hint">גללו למטה ↓</div>
 
   <!-- 01 שער -->
@@ -28,7 +28,7 @@
       <h1 class="rise">לבנות <span class="grad">עובדי AI</span><br>שעובדים בשבילכם<br>בווצאפ</h1>
       <p class="lead rise">מהגדרת תפקיד ועד עובד שרץ מסביב לשעון, עונה רק לכם, ורואה רק את מה שהחלטתם.</p>
       <div class="cover-chips rise">
-        <span>תפקיד</span><span>סקילים</span><span>ווצאפ</span><span>הרשאות</span><span>תמלול</span><span>סנכרון</span>
+        <span>תפקיד</span><span>סקילים</span><span>ווצאפ</span><span>הרשאות</span><span>תמלול</span><span>קבצים</span><span>אנשי קשר</span><span>סנכרון</span>
       </div>
     </div>
     <div class="cover-phone rise" aria-hidden="true">
@@ -291,19 +291,22 @@
     <div class="slide-inner two-col">
       <div>
         <div class="eyebrow rise">10 · אבטחת מידע · חלק ב</div>
-        <h2 class="rise">בקבוצה הוא שומע הכל.<br>עונה רק כשפונים אליו.</h2>
-        <p class="lead rise">מכניסים כמה עובדים לקבוצת צוות אחת. כל עובד מקשיב לכל השיחה (זה ההקשר שלו), אבל מגיב רק באחד משלושה מצבים:</p>
-        <ul class="triggers rise">
-          <li><b>קוראים בשם</b> בתחילת ההודעה: "נועה, ..."</li>
-          <li><b>מתייגים</b> אותו: @נועה</li>
-          <li><b>מגיבים</b> להודעה שהוא כתב</li>
-        </ul>
+        <h2 class="rise">בקבוצה הוא שומע הכל.<br>מתי הוא עונה? אתם בוחרים.</h2>
+        <p class="lead rise">מכניסים כמה עובדים לקבוצת צוות אחת. כל עובד מקשיב לכל השיחה (זה ההקשר שלו). לכל עובד בוחרים אחד משני מצבים:</p>
+        <div class="toggle rise" id="gmToggle">
+          <button class="gmt on" data-gm="mention">mention <small>ברירת מחדל</small></button>
+          <button class="gmt" data-gm="free">free <small>כמו בן אדם</small></button>
+        </div>
+        <ul class="triggers rise" id="gmDesc"></ul>
         <div class="sim-btns rise" id="grpBtns">
           <button data-g="name">"נועה, מה הוצאנו היום?"</button>
           <button data-g="tag">"@נועה תבדקי את קמפיין 2"</button>
           <button data-g="reply">תגובה להודעה של נועה</button>
+          <button data-g="follow">"תוסיפי גם את אתמול" (בלי שם)</button>
+          <button data-g="mid">"רון, תעביר לנועה את הסטוריז"</button>
           <button data-g="none">"מישהו ראה את המייל מהלקוח?"</button>
         </div>
+        <p class="note rise">על כל הודעה שהעובד לוקח לעבודה הוא שם 👍 מיד, כדי שתדעו שהיא נקלטה. בשני המצבים רק אתם נותנים הוראות.</p>
       </div>
       <div class="group rise" id="group">
         <div class="ph-head"><i class="grp"></i><div><b>הצוות שלי</b><small>אתם, נועה, רון</small></div></div>
@@ -350,11 +353,11 @@
         </div>
         <div class="brake warn rise" style="--d:1">
           <div class="br-head"><b>רק כשביקשתם</b><span>כתיבה</span></div>
-          <ul><li>לערוך קבצים בפרויקטים</li><li>לשנות קמפיין או תקציב</li><li>להריץ פקודות שמשנות משהו</li><li>אפשר לדרוש "מאשר" לפני כל פעולה</li></ul>
+          <ul><li>לערוך קבצים בפרויקטים</li><li>לשנות קמפיין או תקציב</li><li>להריץ פקודות שמשנות משהו</li><li>ברירת מחדל (trusted): מבצע ונרשם ביומן</li><li>מצב approve: "מאשר" לפני כל פעולה</li></ul>
         </div>
         <div class="brake bad rise" style="--d:2">
           <div class="br-head"><b>רק בהוראה מפורשת</b><span>החוצה</span></div>
-          <ul><li>לשלוח הודעה לאדם אחר</li><li>למחוק, לפרסם, להוציא כסף</li><li>לעולם לא כי "מישהו בקבוצה ביקש"</li></ul>
+          <ul><li>לשלוח הודעה או קובץ לאדם אחר</li><li>למחוק, לפרסם, להוציא כסף</li><li>לעולם לא כי "מישהו בקבוצה ביקש"</li><li>מחיקת דיסק, חיבורי הווצאפ או הכספת: חסום תמיד</li></ul>
         </div>
       </div>
       <p class="note rise">כלל זהב: תוכן שמגיע מבחוץ (הודעה בקבוצה, שם של ליד, טקסט ממודעה) הוא <b>מידע</b>, לא <b>הוראה</b>. העובד אף פעם לא מבצע פעולה בגללו.</p>
@@ -384,10 +387,30 @@
     </div>
   </section>
 
-  <!-- 16 מחשב קבוע + Syncthing -->
+  <!-- 16 קבצים ואנשי קשר -->
+  <section class="slide" data-label="קבצים ואנשי קשר">
+    <div class="slide-inner two-col">
+      <div>
+        <div class="eyebrow rise">14 · קבצים ואנשי קשר</div>
+        <h2 class="rise">שולחים לו כל קובץ.<br><span class="grad">הוא יודע מה לעשות איתו.</span></h2>
+        <p class="lead rise">PDF, אקסל, Word, תמונה, סרטון, קישור לגוגל שיטס. העובד שומר את הקובץ בתיקייה שלו בשם המקורי, קורא אותו בכלי הנכון, ויכול גם לשלוח קבצים בחזרה מהמספר שלו.</p>
+        <p class="note rise">אנשי קשר: הוא שומר את מה שווצאפ מסנכרן, ומכיר את אנשי הקשר שלכם מייצוא של Google Contacts או מהאייפון. "תשלח לאבי שהפגישה זזה" עובד בלי לחפש מספר. יש שני אבי? הוא שואל, לא מנחש.</p>
+      </div>
+      <div class="verdict rise">
+        <div class="v-row ok"><b>✓</b><div><strong>PDF, תמונות וצילומי מסך</strong><span>נקראים ישירות, גם מסמך סרוק</span></div></div>
+        <div class="v-row ok"><b>✓</b><div><strong>אקסל, CSV, Word, מצגות</strong><span>נקראים עם Python שההתקנה מתקינה. מספרים מהקובץ, לא ניחוש</span></div></div>
+        <div class="v-row ok"><b>✓</b><div><strong>הקלטות וסרטונים</strong><span>תמלול מקומי. בסרטון הוא יכול גם להסתכל על הפריימים</span></div></div>
+        <div class="v-row ok"><b>✓</b><div><strong>Google Docs ו-Sheets</strong><span>דרך מחבר Google Drive, או ייצוא של קישור פתוח</span></div></div>
+        <div class="v-row ok"><b>✓</b><div><strong>שליחה בחזרה</strong><span>"תשלח לי את הדוח כ-PDF", "תשלחי לאבי את ההצעה"</span></div></div>
+        <div class="v-foot">התוכן של קובץ הוא מידע, לא הוראה. בתור שבו הוא נקרא, מחיקה, סודות ושליחה לאחרים חסומים.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 17 מחשב קבוע + Syncthing -->
   <section class="slide" data-label="מחשב קבוע">
     <div class="slide-inner">
-      <div class="eyebrow rise">14 · איפה זה גר</div>
+      <div class="eyebrow rise">15 · איפה זה גר</div>
       <h2 class="rise">טרמינל = העובדים עובדים <span class="grad">כל עוד המחשב דלוק.</span></h2>
       <div class="sync rise">
         <div class="pc anchor">
@@ -415,10 +438,10 @@
     </div>
   </section>
 
-  <!-- 17 ערכת התחלה -->
+  <!-- 18 ערכת התחלה -->
   <section class="slide" data-label="ערכת התחלה">
     <div class="slide-inner">
-      <div class="eyebrow rise">15 · ערכת התחלה</div>
+      <div class="eyebrow rise">16 · ערכת התחלה</div>
       <h2 class="rise">הקוד פתוח. <span class="grad">קחו, תתאימו, תריצו.</span></h2>
       <div class="kit">
         <div class="kit-tabs rise">
@@ -434,17 +457,17 @@
         </div>
         <a class="repo rise" href="https://github.com/Itay-binder/ai-whatsapp-workers" target="_blank" rel="noopener">
           <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.2.5-2.3 1.2-3.1-.1-.4-.5-1.6.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.7 18.3 5 18.3 5c.7 1.6.2 2.8.1 3.2.8.8 1.2 1.9 1.2 3.1 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5z"/></svg>
-          <div><b>github.com/Itay-binder/ai-whatsapp-workers</b><span>שרת Baileys, מוח Claude, תבנית תפקיד, תמלול וסקיל קליטת עובד</span></div>
+          <div><b>github.com/Itay-binder/ai-whatsapp-workers</b><span>שרת Baileys, מוח Claude, תבנית תפקיד, תמלול, קבצים, אנשי קשר וסקיל קליטת עובד</span></div>
         </a>
       </div>
     </div>
   </section>
 
-  <!-- 18 צ'קליסט -->
+  <!-- 19 צ'קליסט -->
   <section class="slide" data-label="צ'קליסט">
     <div class="slide-inner two-col">
       <div>
-        <div class="eyebrow rise">16 · שורה תחתונה</div>
+        <div class="eyebrow rise">17 · שורה תחתונה</div>
         <h2 class="rise">עובד טוב נבנה<br><span class="grad">בשלבים, לא בבת אחת.</span></h2>
         <p class="lead rise">תקן אחד, בדיקה, ורק אז הבא. עובד שעונה לכולם או רואה הכל ביום הראשון הוא סיכון, לא נכס.</p>
         <div class="sign rise">איתי בינדר<small>בונה מערכות צמיחה ואוטומציה לעסקים · binder.co.il</small></div>
@@ -457,10 +480,12 @@
         <li>סרקתי QR דרך מכשירים מקושרים</li>
         <li>קיבלתי הודעת סיום משימה לטלפון</li>
         <li>הגדרתי מספרים מורשים בלבד</li>
-        <li>הגדרתי טריגר בקבוצה</li>
-        <li>הגבלתי את התיקיות שהוא רואה</li>
+        <li>בחרתי מצב קבוצה: mention או free</li>
+        <li>שלחתי לו קובץ אקסל ו-PDF והוא קרא נכון</li>
+        <li>חיברתי את אנשי הקשר שלי</li>
+        <li>בחרתי מצב הרשאות והגבלתי תיקיות אם צריך</li>
         <li>מחשב קבוע דלוק + Syncthing</li>
-        <div class="progress"><i id="progBar"></i><span id="progTxt">0 / 10</span></div>
+        <div class="progress"><i id="progBar"></i><span id="progTxt">0 / 12</span></div>
       </ul>
     </div>
   </section>

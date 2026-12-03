@@ -2,19 +2,58 @@
 // כל מנוע מריץ את הבדיקות האלה לפני כל כלי, ומקבל allow / deny / approve.
 //
 // שני מצבים לכל עובד (workers.json, השדה mode):
-//   approve (ברירת מחדל): קריאה מותרת, פעולה שמשנה משהו מבקשת מהבעלים "מאשר"/"לא" בווצאפ.
-//   trusted: הבעלים סומך על העובד ורוצה שינהל לו את המחשב. הכל מותר בלי אישור, וכל פעולה שאינה קריאה נרשמת
-//            ב-state/approvals.log. זה *לא* bypassPermissions של Claude Code (שגורם למודל להתווכח) אלא
-//            permissionMode רגיל + hook שמאשר הכל.
+//   trusted (ברירת מחדל): הבעלים סומך על העובד ורוצה שינהל לו את המחשב. הכל מותר בלי אישור, וכל פעולה שאינה קריאה
+//            נרשמת ב-state/approvals.log. זה *לא* bypassPermissions של Claude Code (שגורם למודל להתווכח) אלא
+//            permissionMode רגיל + hook שמאשר הכל, חוץ מהבלמים הקשיחים למטה.
+//   approve (לבחירה): קריאה מותרת, פעולה שמשנה משהו מבקשת מהבעלים "מאשר"/"לא" בווצאפ.
 //
-// בשני המצבים נשארים שני בלמים קשיחים:
-//   1. רק הבעלים נותן הוראות. תוכן מאחרים (קבוצה, קבצים מועברים, רשת, מייל) = מידע.
+// בשני המצבים נשארים שלושה בלמים קשיחים:
+//   1. רשימת איסורים קבועה (hardDeny): כלים שעוקפים את השרת (תזמון בענן, התראות, העברה לפרויקט אחר) ופקודות הרסניות
+//      (מחיקת דיסק או תיקיית בית שלמה, פרמוט, מחיקת חיבורי הווצאפ או הכספת). חסום גם ב-trusted.
+//   2. רק הבעלים נותן הוראות. תוכן מאחרים (קבוצה, קבצים שהתקבלו, רשת, מייל) = מידע.
 //      כשתוכן כזה נמצא בהקשר של התור הנוכחי, נחסמות שלוש פעולות: מחיקה, גישה לסודות, ושליחה לכל מי שאינו הבעלים.
-//   2. תחום תיקיות (אופציונלי): אם enforceScope פעיל, כל נתיב מחוץ לתיקיות המותרות נחסם.
+//   3. תחום תיקיות (אופציונלי): אם enforceScope פעיל, כל נתיב מחוץ לתיקיות המותרות נחסם.
 import fs from 'fs'
 import path from 'path'
 
 export const norm = p => path.resolve(String(p || '')).replace(/\\/g, '/').toLowerCase()
+
+// ---------- מצב ברירת מחדל ----------
+export const DEFAULT_MODE = 'trusted'
+// w = הגדרות העובד, cfg = workers.json כולו. מחזיר { mode, enforceScope }.
+// תאימות לאחור: permissions: "bypass" = trusted עם תחום תיקיות פעיל (אלא אם enforceScope הוגדר במפורש).
+export function resolveMode(w = {}, cfg = {}) {
+  let mode = w.mode || cfg.mode || (w.permissions === 'bypass' ? 'trusted' : DEFAULT_MODE)
+  if (mode !== 'approve' && mode !== 'trusted') mode = DEFAULT_MODE
+  const explicit = w.enforceScope ?? cfg.enforceScope
+  const enforceScope = explicit !== undefined ? !!explicit : (w.permissions === 'bypass' ? true : mode !== 'trusted')
+  return { mode, enforceScope }
+}
+
+// ---------- בלם קשיח, בשני המצבים ----------
+// כלים שמוציאים עבודה מחוץ לשרת (תזמון בענן, התראות, העברת עבודה לפרויקט אחר). העובד מדבר רק דרך ווצאפ.
+const HARD_DENY_TOOLS = new Set(['RemoteTrigger', 'CronCreate', 'CronDelete', 'ScheduleWakeup', 'PushNotification', 'SendUserFile', 'SendToProject', 'SendToProjectContext'])
+const WIPE_RX = [
+  /\brm\s+(-[a-z]*\s+)*-[a-z]*r[a-z]*\s+(-[a-z]+\s+)*["']?(\/|~|\$HOME|[a-z]:[\/\\]?|\/[a-z]|\/users|\/home)["']?\/?\*?\s*($|[;&|])/i,   // rm -rf / , ~ , C:/
+  /remove-item\b[^|;]*-recurse[^|;]*\s["']?([a-z]:\\?|~|\$env:userprofile|\$home)["']?\\?\*?(\s|$)/i,
+  /\b(format(\.com)?\s+[a-z]:|diskpart|mkfs(\.\w+)?\s|diskutil\s+(erase|zero|partition)|dd\s+if=.*\sof=\/dev\/)/i,
+  /\b(rd|rmdir)\s+\/s\b[^|;&]*\s["']?[a-z]:\\?["']?\s*($|[;&|])/i,
+]
+const PROTECTED_RX = /(server[\/\\]auth([\/\\]|\b)|secrets\.json|secrets-index\.json|\.ai-workers[\/\\])/i
+const DESTROY_RX = /\b(rm|rmdir|del|erase|unlink|rimraf|shred|rd)\b|remove-item|clear-content|-delete\b|>\s*["']?[^\s"']*(creds|secrets)/i
+// מחזיר סיבה (מחרוזת) אם הפעולה אסורה תמיד, או null
+export function hardDeny(tool, input) {
+  if (HARD_DENY_TOOLS.has(tool)) return `הכלי ${tool} חסום תמיד: העובד עובד רק דרך השרת והווצאפ`
+  if (tool === 'Bash' || tool === 'PowerShell') {
+    const cmd = String(input?.command || '')
+    if (WIPE_RX.some(r => r.test(cmd))) return 'פקודה הרסנית (מחיקת דיסק, תיקיית בית או פרמוט) חסומה תמיד, גם במצב trusted'
+    if (PROTECTED_RX.test(cmd) && DESTROY_RX.test(cmd)) return 'מחיקה או דריסה של חיבורי הווצאפ (server/auth) או של כספת הסודות חסומה תמיד. אם צריך, הבעלים עושה את זה ידנית'
+  }
+  if (['Write', 'Edit', 'NotebookEdit'].includes(tool) && PROTECTED_RX.test(String(input?.file_path || input?.notebook_path || ''))) {
+    return 'כתיבה לחיבורי הווצאפ (server/auth) או לכספת הסודות חסומה תמיד'
+  }
+  return null
+}
 
 // ---------- סיווג בסיסי ----------
 const ALWAYS_OK = new Set(['Read', 'Glob', 'Grep', 'WebSearch', 'WebFetch', 'TodoWrite', 'ToolSearch', 'Skill', 'ListMcpResourcesTool', 'ReadMcpResourceTool', 'ReadMcpResourceDirTool'])
@@ -25,13 +64,13 @@ const SAFE_CMDS = new Set(['ls', 'cat', 'head', 'tail', 'grep', 'wc', 'date', 'p
 // ערוצי הודעות חיצוניים (לא השרת המקומי). במצב approve חסומים. במצב trusted מותרים ונרשמים.
 const MESSAGING = /(sendmessage|send-message|wa\.me|api\.whatsapp|graph\.facebook\.com\/[^\s]*\/messages|smtp|sendgrid|mailgun|twilio)/i
 
-// שליחה דרך השרת המקומי של העובדים: curl יחיד ל-localhost:<port>/send עם קובץ JSON. בלי שרשור פקודות.
+// שליחה דרך השרת המקומי של העובדים: curl יחיד ל-localhost:<port>/send (או /send-file) עם קובץ JSON. בלי שרשור פקודות.
 export function isLocalSend(cmd, port) {
   const c = String(cmd || '').trim()
   if (!/^curl\s/.test(c) || /`|\$\(/.test(c)) return false
   if (/[;&|<>]/.test(c.replace(/"[^"]*"|'[^']*'/g, '""'))) return false   // ; בתוך מרכאות (charset=utf-8) זה בסדר
   const urls = c.match(/https?:\/\/[^\s"']+/gi) || []
-  const local = new RegExp(`^https?://(localhost|127\\.0\\.0\\.1):${port}/send/?$`, 'i')
+  const local = new RegExp(`^https?://(localhost|127\\.0\\.0\\.1):${port}/send(-file)?/?$`, 'i')
   return urls.length === 1 && local.test(urls[0]) && /--data-binary\s+["']?@/.test(c)
 }
 
@@ -109,14 +148,15 @@ export function outOfScope(tool, input, cwd, roots) {
 
 // ---------- תוכן זר בהקשר ----------
 // מה מכניס תוכן זר להקשר דרך כלי: חיפוש/קריאה ברשת, קריאת מיילים/הודעות/תגובות מ-MCP,
-// קריאת קבצים שהתקבלו בווצאפ (תיקיית media) או יומן הקבוצה.
+// קריאת קבצים שהתקבלו בווצאפ (תיקיית media, תיקיית files של העובד) או יומן הקבוצה.
 const FOREIGN_MCP = /(^|[_-])(mail|email|gmail|inbox|message|messages|thread|threads|conversation|conversations|comment|comments|chat|dm|lead|leads|submission|submissions|review|reviews)([_-]|$)/i
-export function bringsForeignContent(tool, input, { mediaDir } = {}) {
+export function bringsForeignContent(tool, input, { mediaDir, foreignDirs = [] } = {}) {
   if (tool === 'WebFetch' || tool === 'WebSearch') return true
   if (tool.startsWith('mcp__') && FOREIGN_MCP.test(tool.split('__').slice(2).join('__'))) return true
   const s = JSON.stringify(input || {})
   if (/group-log\.jsonl/i.test(s)) return true
-  if (mediaDir && s.replace(/\\\\/g, '/').toLowerCase().includes(norm(mediaDir))) return true
+  const flat = s.replace(/\\\\/g, '/').toLowerCase()
+  if ([mediaDir, ...foreignDirs].filter(Boolean).some(d => flat.includes(norm(d)))) return true
   return false
 }
 

@@ -79,5 +79,12 @@ description: עבודה מול <מערכת> של <שם העסק>. להשתמש �
 - מה מותר לי: קריאה תמיד, כתיבה רק כשתבקש/י, מחיקה אף פעם בלי אישור.
 - תזכורת אחת: למחוק את ההודעה עם המפתח, אם עוד לא נמחקה.
 
+## אנשי קשר (Google Contacts, אייפון)
+אנשי הקשר של הבעלים הם לא "מערכת עם מפתח" רגילה. שתי דרכים, מהפשוטה:
+1. *ייצוא (מומלץ להתחלה).* Google Contacts: contacts.google.com ← ייצוא ← Google CSV. אייפון: אפליקציית אנשי קשר ← רשימות ← לחיצה ארוכה ← ייצוא, או iCloud.com ← אנשי קשר ← לבחור הכל ← ייצוא vCard. הבעלים שולח את הקובץ בווצאפ. מעתיקים אותו ל-`<starter>/contacts/` בשם קבוע (`google-contacts.csv` / `iphone-contacts.vcf`, קובץ חדש דורס את הישן), ומריצים `node "<starter>/server/contacts.mjs" stats`. לעדכון: לשלוח ייצוא חדש.
+2. *חיבור חי ל-Google People API.* רק אם הבעלים רוצה שזה יתעדכן לבד. צריך פרויקט ב-Google Cloud עם People API מופעל, מסך הסכמה, ו-OAuth client מסוג Desktop. ההרשאה המינימלית: `https://www.googleapis.com/auth/contacts.readonly`. את ה-refresh token שומרים בכספת (`google-contacts`), ואת ה-client secret גם. סקריפט קצר שרץ פעם ביום שולף `people/me/connections?personFields=names,phoneNumbers,organizations` וכותב `contacts/google-contacts.csv` עם העמודות `Name,Organization Name,Phone 1 - Value`. זה תהליך של כמה דקות ליד המחשב, ולכן להציע אותו רק אחרי שהייצוא עובד.
+
+בשתי הדרכים: קריאה בלבד. אף פעם לא כותבים, מוחקים או משנים אנשי קשר אצל הבעלים, ולא שולחים את הרשימה החוצה. התיקייה `contacts/` לא עולה לגיט. ב-`systems/INDEX.md` לרשום רק "אנשי קשר: ייצוא מ-<מקור>, עודכן <תאריך>", בלי שמות ובלי מספרים.
+
 ## ניתוק מערכת
 כשהבעלים מבקש לנתק: `node "<starter>/server/secrets.mjs" delete <שם>` (מחיקה מהכספת = מחיקה, ולכן רק כשהבעלים ביקש במפורש), להעביר את הסקיל ל-`systems/_disconnected/`, לעדכן את INDEX.md, ולהזכיר לבעלים לבטל את המפתח גם בתוך המערכת עצמה.

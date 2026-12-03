@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # התקנה מלאה של שרת העובדים ב-Mac. אפשר להריץ שוב ושוב (מדלג על מה שכבר מותקן).
-# מה זה עושה: Homebrew, Node.js, ffmpeg, whisper.cpp + מודל שטוב בעברית, GitHub CLI ו-Vercel CLI,
+# מה זה עושה: Homebrew, Node.js, ffmpeg, whisper.cpp + מודל שטוב בעברית, GitHub CLI ו-Vercel CLI, Python לקריאת אקסל/Word/PDF,
 #             תוסף HyperFrames ל-Claude Code, npm install, LaunchAgent שמפעיל את השרת בכל כניסה ומקים אותו אם נפל,
 #             והוראות מדויקות ל-Full Disk Access לקובץ ה-node שבאמת מריץ את השרת.
 # שימוש:     bash install-mac.sh
@@ -122,6 +122,18 @@ if [[ $SKIP_TOOLS -eq 0 ]]; then
   if has vercel; then ok "Vercel CLI" "מותקן"; else bad "Vercel CLI" "npm i -g vercel"; fi
 fi
 
+# ---------- 4ב. קריאת קבצים: Python + ספריות לאקסל, Word, PDF ומצגות ----------
+# העובד מקבל בווצאפ קבצים מכל סוג. PDF, תמונות ו-CSV הוא קורא לבד. לאקסל ו-Word הוא מריץ סקריפט Python קצר.
+if [[ $SKIP_TOOLS -eq 0 ]]; then
+  has python3 || brew install python || true
+  PY_PKGS="openpyxl xlrd python-docx python-pptx pypdf"
+  if has python3; then
+    if python3 -m pip install --user --quiet --disable-pip-version-check $PY_PKGS 2>/dev/null || python3 -m pip install --user --quiet --break-system-packages --disable-pip-version-check $PY_PKGS; then
+      ok "קריאת קבצים" "Python + openpyxl, xlrd, python-docx, python-pptx, pypdf"
+    else bad "קריאת קבצים" "pip נכשל. להריץ: python3 -m pip install --user $PY_PKGS"; fi
+  else bad "קריאת קבצים" "python3 לא נמצא. brew install python ולהריץ שוב"; fi
+fi
+
 # ---------- 5. Claude Code + תוסף HyperFrames ----------
 if has claude; then
   ok "Claude Code" "$(claude --version 2>/dev/null | head -1)"
@@ -159,6 +171,8 @@ else
     if (process.env.AIW_WHISPER_EXE && !c.whisper.exe) { c.whisper.exe = process.env.AIW_WHISPER_EXE; changed = true }
     if (changed) fs.writeFileSync(f, JSON.stringify(c, null, 2))' "$SERVER/workers.json"
   ok "workers.json" "קיים (שפת תמלול: $LANG_CODE)"
+  MODES="$(node -e 'const c=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8").replace(/^﻿/,""));console.log(Object.entries(c.workers||{}).map(([k,w])=>k+": "+(w.mode||c.mode||"trusted")+", group "+(w.groupMode||c.groupMode||"mention")).join(" | "))' "$SERVER/workers.json")"
+  ok "מצבי עובדים" "$MODES (approve = אישור לכל שינוי, לבחירה ב-workers.json)"
 
   # מחשב אחד בכל רגע: לתפוס את השרת. אם התיקייה מסונכרנת, המחשב השני משחרר לבד.
   HOST="$(hostname)"

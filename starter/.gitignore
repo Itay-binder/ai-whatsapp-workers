@@ -10,6 +10,9 @@ server/workers.json
 state/
 workers/*/state/
 media/
+# קבצים שהעובדים קיבלו בווצאפ, ואנשי הקשר של הבעלים
+workers/*/files/
+contacts/
 running-on.txt
 *.log
 server.log

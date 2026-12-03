@@ -4,7 +4,7 @@
 import { query } from '@anthropic-ai/claude-agent-sdk'
 import fs from 'fs'
 import path from 'path'
-import { classify, outOfScope, bringsForeignContent, dangerousUnderTaint, redact } from './policy.js'
+import { classify, outOfScope, bringsForeignContent, dangerousUnderTaint, hardDeny, redact, DEFAULT_MODE } from './policy.js'
 
 // תאימות לאחור: מי שייבא את הפונקציות האלה מ-brain.js
 export { classify, outOfScope } from './policy.js'
@@ -12,9 +12,10 @@ export { classify, outOfScope } from './policy.js'
 export function createBrain({
   cwd, workerDir, allowedDirs = [], rolePrompt, onReply, onTyping, onApproval, log,
   ownerName = 'הבעלים', workerLabel = 'העובד', timezone = 'Asia/Jerusalem', preApproved = [],
-  mode = 'approve',           // 'approve' | 'trusted'
+  mode = DEFAULT_MODE,         // 'trusted' (ברירת מחדל) | 'approve'
   enforceScope = mode !== 'trusted',
   port = 3100, ownerIds = [], countryCode = '972', mediaDir = null,
+  foreignDirs = [],            // תיקיות נוספות שהתוכן בהן הגיע מבחוץ (למשל workers/<id>/files)
 }) {
   const stateDir = path.join(workerDir, 'state')
   fs.mkdirSync(stateDir, { recursive: true })
@@ -52,8 +53,12 @@ export function createBrain({
     const tool = hookInput.tool_name, inp = hookInput.tool_input
     const out = (d, r) => ({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: d, permissionDecisionReason: r } })
 
+    // 0. רשימת איסורים קבועה: חסום בכל מצב, גם trusted
+    const hard = hardDeny(tool, inp)
+    if (hard) { log(`חסום (איסור קבוע): ${tool}`); audit(`חסום, איסור קבוע: ${tool} ${JSON.stringify(inp).slice(0, 300)}`); return out('deny', hard) }
+
     // 1. תוכן זר: הכלי הזה מכניס תוכן מבחוץ = מכאן ועד סוף התור, חוסמים מחיקה, סודות ושליחה לאחרים
-    if (bringsForeignContent(tool, inp, { mediaDir })) tainted = true
+    if (bringsForeignContent(tool, inp, { mediaDir, foreignDirs })) tainted = true
     if (tainted) {
       const bad = dangerousUnderTaint(tool, inp, taintCtx)
       if (bad) { log(`חסום (תוכן זר בהקשר): ${tool}`); audit(`חסום, תוכן זר בהקשר: ${tool} ${JSON.stringify(inp).slice(0, 300)}`); return out('deny', bad) }

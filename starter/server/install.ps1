@@ -1,5 +1,5 @@
 ﻿# התקנה מלאה של שרת העובדים ב-Windows. אפשר להריץ שוב ושוב (מדלג על מה שכבר מותקן).
-# מה זה עושה: Node.js, ffmpeg, whisper.cpp + מודל שטוב בעברית, GitHub CLI ו-Vercel CLI, תוסף HyperFrames ל-Claude Code,
+# מה זה עושה: Node.js, ffmpeg, whisper.cpp + מודל שטוב בעברית, GitHub CLI ו-Vercel CLI, Python עם ספריות לאקסל/Word/PDF, תוסף HyperFrames,
 #             npm install, ומשימה מתוזמנת שמפעילה את השרת בכל כניסה למחשב ומקימה אותו מחדש אם נפל.
 # שימוש:   powershell -ExecutionPolicy Bypass -File install.ps1
 # אפשרויות: -Lang he|auto|en (שפת תמלול, ברירת מחדל he)  -SkipWhisper  -SkipTools (בלי gh/vercel)  -SkipPlugins  -Remove
@@ -74,6 +74,17 @@ if (-not $SkipTools) {
   if (Has 'vercel') { Ok 'Vercel CLI' 'מותקן' } else { Bad 'Vercel CLI' 'לא הותקן. npm i -g vercel' }
 }
 
+# ---------- 3ב. קריאת קבצים: Python + ספריות לאקסל, Word, PDF ומצגות ----------
+# העובד מקבל בווצאפ קבצים מכל סוג. PDF, תמונות ו-CSV הוא קורא לבד. לאקסל ו-Word הוא מריץ סקריפט Python קצר.
+function PyOk { try { python -c "import sys; print(sys.version_info[0])" 2>$null | Out-Null; return $LASTEXITCODE -eq 0 } catch { return $false } }
+if (-not $SkipTools) {
+  if (-not (PyOk)) { WingetInstall 'Python.Python.3.12' 'Python 3' | Out-Null }
+  if (PyOk) {
+    python -m pip install --user --quiet --disable-pip-version-check openpyxl xlrd python-docx python-pptx pypdf | Out-Host
+    if ($LASTEXITCODE -eq 0) { Ok 'קריאת קבצים' 'Python + openpyxl, xlrd, python-docx, python-pptx, pypdf' } else { Bad 'קריאת קבצים' 'pip נכשל. להריץ: python -m pip install --user openpyxl xlrd python-docx python-pptx pypdf' }
+  } else { Bad 'קריאת קבצים' 'Python לא נמצא. להתקין מ-python.org ולהריץ שוב (בלי זה העובד לא יקרא אקסל ו-Word)' }
+}
+
 # ---------- 4. Claude Code + תוסף HyperFrames ----------
 if (Has 'claude') {
   Ok 'Claude Code' ((claude --version) | Out-String).Trim()
@@ -108,6 +119,9 @@ if (-not (Test-Path "$dir\workers.json")) {
   $env:AIW_LANG = $Lang
   node -e "const fs=require('fs');const f=process.argv[1];const c=JSON.parse(fs.readFileSync(f,'utf8').replace(/^﻿/,''));c.whisper=c.whisper||{};if(c.whisper.lang!==process.env.AIW_LANG){c.whisper.lang=process.env.AIW_LANG;fs.writeFileSync(f,JSON.stringify(c,null,2))}" "$dir\workers.json"
   Ok 'workers.json' "קיים (שפת תמלול: $Lang)"
+  # מצב הרשאות וקבוצה (ברירות מחדל: trusted, mention). רק דיווח, לא משנה את הקובץ.
+  $modes = node -e "const c=JSON.parse(require('fs').readFileSync(process.argv[1],'utf8').replace(/^﻿/,''));console.log(Object.entries(c.workers||{}).map(([k,w])=>k+': '+(w.mode||c.mode||'trusted')+', group '+(w.groupMode||c.groupMode||'mention')).join(' | '))" "$dir\workers.json"
+  Ok 'מצבי עובדים' "$modes (approve = אישור לכל שינוי, לבחירה ב-workers.json)"
 
   # תופס את השרת: כותב את שם המחשב הזה. אם התיקייה מסונכרנת, המחשב השני רואה את זה ומשחרר לבד.
   $owner = if (Test-Path "$dir\running-on.txt") { (Get-Content "$dir\running-on.txt" -Raw).Trim() } else { '' }
